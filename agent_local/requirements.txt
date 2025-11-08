@@ -1,0 +1,4 @@
+opencv-python-headless==4.8.0.74
+requests==2.31.0
+# numpy 1.27 wheels are not available for Python 3.11 in some environments; pin to a 1.26.x that supports 3.11
+numpy==1.26.4

@@ -1,0 +1,59 @@
+version: '3.9'
+
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/confereai
+      - REDIS_URL=redis://redis:6379/0
+      - TEACHER_TOKENS={"TCH001":"confereai-token"}
+
+  worker:
+    build: ./backend
+    command: celery -A app.workers.tasks worker --loglevel=info
+    depends_on:
+      - backend
+      - redis
+
+  scheduler:
+    build: ./backend
+    command: celery -A app.workers.tasks beat --loglevel=info
+    depends_on:
+      - backend
+      - redis
+
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: confereai
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  agent:
+    build: ./agent_local
+    depends_on:
+      - backend
+    environment:
+      - API_URL=http://backend:8000
+      - API_TOKEN=confereai-token
+      - TEACHER_ID=TCH001
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
