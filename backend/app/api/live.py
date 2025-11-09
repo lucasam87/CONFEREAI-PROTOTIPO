@@ -6,6 +6,9 @@ import io
 import json
 import redis
 from PIL import Image, ImageDraw
+from datetime import datetime, timedelta
+from ..core.database import SessionLocal
+from ..models.session_metrics import SessionMetrics
 
 router = APIRouter()
 
@@ -38,6 +41,60 @@ async def metrics_latest(teacher_id: str | None = None):
         raise HTTPException(status_code=404, detail='no metrics for teacher_id')
 
     return payload
+
+
+
+@router.get('/metrics/aggregated')
+async def metrics_aggregated(minutes: int = 120, teacher_id: str | None = None):
+    """Retorna uma série temporal com os agregados por registro em `session_metrics`.
+    Parâmetros:
+    - minutes: janela (padrão 120) que define o corte para buscar registros recentes.
+    - teacher_id: opcional para filtrar por professor.
+    """
+    db = SessionLocal()
+    try:
+        cutoff = datetime.utcnow() - timedelta(minutes=minutes)
+        q = db.query(SessionMetrics).filter(SessionMetrics.timestamp >= cutoff)
+        if teacher_id:
+            q = q.filter(SessionMetrics.teacher_id == teacher_id)
+        rows = q.order_by(SessionMetrics.timestamp.asc()).all()
+
+        series = []
+        for r in rows:
+            try:
+                agg = json.loads(r.aggregated_json)
+            except Exception:
+                continue
+            # cada entrada terá timestamp ISO + chaves das métricas (a partir de by_metric)
+            entry = {"timestamp": r.timestamp.isoformat()}
+            entry.update(agg.get('by_metric', {}))
+            series.append(entry)
+
+        return {"series": series}
+    finally:
+        db.close()
+
+
+@router.get('/report/latest')
+async def report_latest(teacher_id: str | None = None):
+    """Retorna o último relatório textual (summary_text) e metadados do registro mais recente em `session_metrics`."""
+    db = SessionLocal()
+    try:
+        q = db.query(SessionMetrics)
+        if teacher_id:
+            q = q.filter(SessionMetrics.teacher_id == teacher_id)
+        r = q.order_by(SessionMetrics.timestamp.desc()).first()
+        if not r:
+            raise HTTPException(status_code=404, detail='no report available')
+
+        return {
+            "teacher_id": r.teacher_id,
+            "timestamp": r.timestamp.isoformat(),
+            "engagement_score": r.engagement_score,
+            "summary_text": r.summary_text,
+        }
+    finally:
+        db.close()
 
 
 def _mjpeg_generator():
