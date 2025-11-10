@@ -1,0 +1,36 @@
+﻿__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv
+.venv*/
+venv/
+env/
+ENV/
+.venv311/
+
+# Editor / OS
+.vscode/
+*.swp
+*.swo
+Thumbs.db
+desktop.ini
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Logs
+*.log
+
+# Local env files
+.env
+.env.*
+
+# Frontend build
+/frontend/dist/
