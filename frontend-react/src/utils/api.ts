@@ -1,4 +1,5 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const API_URL = (import.meta as any).env.VITE_API_URL || 'http://localhost:8000'
+const DEFAULT_TEACHER = (import.meta as any).env.VITE_TEACHER_ID || 'TCH001'
 
 export async function fetchLatestMetrics() {
   try {
@@ -23,7 +24,8 @@ export async function fetchAggregatedMetrics(minutes = 120) {
 
 export async function fetchLatestReport() {
   try {
-    const res = await fetch(`${API_URL}/report/latest`)
+    const teacher = DEFAULT_TEACHER
+    const res = await fetch(`${API_URL}/reports/latest?teacher_id=${encodeURIComponent(teacher)}`)
     if (!res.ok) return null
     return await res.json()
   } catch (e) {

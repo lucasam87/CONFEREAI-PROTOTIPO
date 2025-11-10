@@ -50,6 +50,7 @@ services:
       - API_URL=http://backend:8000
       - API_TOKEN=confereai-token
       - TEACHER_ID=TCH001
+      - AGENT_USE_WEBCAM_ONLY=false
 
   frontend:
     build: ./frontend
